@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>MaskGuard - Traitement Étape par Étape</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        /* Upload Section */
+        .upload-section {
+            display: block;
+        }
+        .upload-zone {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+        .upload-zone:hover {
+            background: #e8eaff;
+            border-color: #5568d3;
+            transform: translateY(-2px);
+        }
+        .upload-zone p { margin: 10px 0; color: #555; }
+        .upload-icon { font-size: 4em; margin-bottom: 10px; }
+
+        /* Processing Steps Section */
+        .steps-section {
+            display: none;
+        }
+        .step-container {
+            text-align: center;
+            min-height: 500px;
+        }
+        .step-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .step-number {
+            font-size: 1.2em;
+            opacity: 0.9;
+            font-weight: normal;
+        }
+        .step-title {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        .step-description {
+            font-size: 1.1em;
+            opacity: 0.95;
+            white-space: pre-line;
+        }
+        .step-image {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            margin: 20px 0;
+        }
+
+        /* Navigation */
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+        .nav-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        .nav-btn:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .nav-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .step-counter {
+            font-size: 1.2em;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            background: #e0e0e0;
+            height: 8px;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Result Badge */
+        .result-badge {
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            margin-top: 10px;
+            font-size: 1.1em;
+        }
+        .badge-compliant {
+            background: #d4edda;
+            color: #155724;
+        }
+        .badge-non-compliant {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .badge-no-face {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        /* New Analysis Button */
+        .new-analysis-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .new-analysis-btn:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🎭 MaskGuard</h1>
+
+    <!-- Upload Section -->
+    <div id="uploadSection" class="upload-section">
+        <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+            <div class="upload-icon">📸</div>
+            <p style="font-size: 1.3em; font-weight: bold;">Cliquez pour uploader une image</p>
+            <p>Formats acceptés: JPG, PNG</p>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+    </div>
+
+    <!-- Loading -->
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <p style="font-size: 1.2em; color: #667eea;">Analyse en cours...</p>
+    </div>
+
+    <!-- Steps Section -->
+    <div id="stepsSection" class="steps-section">
+        <div class="progress-container">
+            <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+        </div>
+
+        <div id="stepContainer" class="step-container">
+            <!-- Steps will be injected here -->
+        </div>
+
+        <div class="navigation">
+            <button id="prevBtn" class="nav-btn" onclick="previousStep()">← Précédent</button>
+            <div class="step-counter">
+                <span id="currentStep">1</span> / <span id="totalSteps">1</span>
+            </div>
+            <button id="nextBtn" class="nav-btn" onclick="nextStep()">Suivant →</button>
+        </div>
+
+        <div style="text-align: center;">
+            <button class="new-analysis-btn" onclick="resetAnalysis()">🔄 Nouvelle Analyse</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let detectionData = null;
+    let currentStepIndex = 0;
+
+    const fileInput = document.getElementById("fileInput");
+    const uploadSection = document.getElementById("uploadSection");
+    const loading = document.getElementById("loading");
+    const stepsSection = document.getElementById("stepsSection");
+    const stepContainer = document.getElementById("stepContainer");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const progressBar = document.getElementById("progressBar");
+
+    fileInput.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        await analyzeImage(file);
+    });
+
+    async function analyzeImage(file) {
+        uploadSection.style.display = "none";
+        loading.style.display = "block";
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+            const response = await fetch("/api/detect", {
+                method: "POST",
+                body: formData
+            });
+
+            if (!response.ok) {
+                throw new Error("Erreur de détection");
+            }
+
+            detectionData = await response.json();
+
+            if (!detectionData.processingSteps || detectionData.processingSteps.length === 0) {
+                throw new Error("Aucune étape de traitement disponible");
+            }
+
+            loading.style.display = "none";
+            showSteps();
+        } catch (error) {
+            console.error("Erreur:", error);
+            loading.style.display = "none";
+            alert("Erreur lors de l'analyse: " + error.message);
+            resetAnalysis();
+        }
+    }
+
+    function showSteps() {
+        stepsSection.style.display = "block";
+        currentStepIndex = 0;
+        document.getElementById("totalSteps").textContent = detectionData.processingSteps.length;
+        displayCurrentStep();
+    }
+
+    function displayCurrentStep() {
+        const step = detectionData.processingSteps[currentStepIndex];
+        const isLastStep = currentStepIndex === detectionData.processingSteps.length - 1;
+
+        let badgeHtml = "";
+        if (isLastStep) {
+            let badgeClass = "badge-no-face";
+            if (detectionData.status === "COMPLIANT") badgeClass = "badge-compliant";
+            else if (detectionData.status === "NON-COMPLIANT") badgeClass = "badge-non-compliant";
+
+            badgeHtml = `<div class="result-badge ${badgeClass}">${detectionData.status}</div>`;
+        }
+
+        stepContainer.innerHTML = `
+                <div class="step-header">
+                    <div class="step-number">Étape ${step.stepNumber}</div>
+                    <div class="step-title">${step.title}</div>
+                    <div class="step-description">${step.description}</div>
+                    ${badgeHtml}
+                </div>
+                <img src="${step.imageBase64}" class="step-image" alt="Step ${step.stepNumber}">
+            `;
+
+        // Update navigation
+        document.getElementById("currentStep").textContent = currentStepIndex + 1;
+        prevBtn.disabled = currentStepIndex === 0;
+        nextBtn.disabled = currentStepIndex === detectionData.processingSteps.length - 1;
+
+        // Update progress bar
+        const progress = ((currentStepIndex + 1) / detectionData.processingSteps.length) * 100;
+        progressBar.style.width = progress + "%";
+    }
+
+    function previousStep() {
+        if (currentStepIndex > 0) {
+            currentStepIndex--;
+            displayCurrentStep();
+        }
+    }
+
+    function nextStep() {
+        if (currentStepIndex < detectionData.processingSteps.length - 1) {
+            currentStepIndex++;
+            displayCurrentStep();
+        }
+    }
+
+    function resetAnalysis() {
+        detectionData = null;
+        currentStepIndex = 0;
+        stepsSection.style.display = "none";
+        uploadSection.style.display = "block";
+        fileInput.value = "";
+    }
+
+    // Keyboard navigation
+    document.addEventListener("keydown", (e) => {
+        if (stepsSection.style.display === "block") {
+            if (e.key === "ArrowLeft") previousStep();
+            if (e.key === "ArrowRight") nextStep();
+        }
+    });
+</script>
+</body>
+</html>
